@@ -904,8 +904,16 @@
     // =========================================================================
     // 2. APP STATE & PERSISTENCE SETUP (LOCALSTORAGE + FIREBASE CLOUD SYNC)
     // =========================================================================
-    // ☁️ Утас + Компьютер хоёр дээр автоматаар синк хийх Firebase тохиргоогоо энд тавина:
-    const CUSTOM_FIREBASE_CONFIG = null;
+    // ☁️ Утас + Компьютер хоёр дээр автоматаар синк хийх Firebase тохиргоо:
+    const CUSTOM_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBIxgmJj-VpuZq9wcntyNWYsO3Q9Wh8_kQ",
+      authDomain: "lucifer-2027.firebaseapp.com",
+      projectId: "lucifer-2027",
+      storageBucket: "lucifer-2027.firebasestorage.app",
+      messagingSenderId: "86370646020",
+      appId: "1:86370646020:web:2508401fba11aa34d79d51",
+      measurementId: "G-CBSN22DB85"
+    };
     const SHARED_CLOUD_DOC = 'lucifer_2027_main';
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'lucifer-planner-2027-mn';
     const firebaseConfig = CUSTOM_FIREBASE_CONFIG || (typeof __firebase_config !== 'undefined'
@@ -1005,11 +1013,13 @@
         console.error('Firebase init error:', err);
       }
     }
-    initOptionalFirebase();
+    const firebaseReadyPromise = initOptionalFirebase();
 
     async function connectCloudSync() {
-      if (!firebaseConfig || !auth || !db || !fb) return;
+      if (!firebaseConfig) return;
       try {
+        await firebaseReadyPromise;
+        if (!auth || !db || !fb) return;
         if (!auth.currentUser) {
           if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
             await fb.signInWithCustomToken(auth, __initial_auth_token);
