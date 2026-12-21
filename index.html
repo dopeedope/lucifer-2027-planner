@@ -920,6 +920,7 @@
       ? JSON.parse(__firebase_config)
       : null);
 
+    const CLIENT_ID = uid();
     let app = null;
     let auth = null;
     let db = null;
@@ -929,6 +930,8 @@
     let unsubscribeSnapshot = null;
     let saveTimer = null;
     let isRemoteUpdate = false;
+    let lastLocalUpdatedAt = 0;
+    let pendingRemotePayload = null;
 
     function loadLocalState() {
       try {
@@ -1149,23 +1152,73 @@
       return fb.doc(db, 'planners', SHARED_CLOUD_DOC);
     }
 
+    function isUserActivelyEditing() {
+      const ae = document.activeElement;
+      if (!ae) return false;
+      const tag = ae.tagName;
+      return (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT');
+    }
+
+    function applyRemotePayload(raw) {
+      if (!raw) return;
+      try {
+        isRemoteUpdate = true;
+        data = normalizeLoadedState(JSON.parse(raw));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        updateOwnerLabel();
+        updateAuthScreenMode();
+        renderCurrentTab();
+        setSyncStatus('saved');
+      } catch (e) {
+        console.error('Parse error:', e);
+      } finally {
+        setTimeout(() => { isRemoteUpdate = false; }, 100);
+      }
+    }
+
+    document.addEventListener('focusout', () => {
+      if (!pendingRemotePayload) return;
+      setTimeout(() => {
+        if (!pendingRemotePayload || isUserActivelyEditing() || saveTimer) return;
+        const payloadToApply = pendingRemotePayload;
+        pendingRemotePayload = null;
+        applyRemotePayload(payloadToApply);
+      }, 150);
+    });
+
     function scheduleSave() {
       if (isRemoteUpdate) return;
+      // Save locally right away so nothing is ever lost
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (err) {
+        console.error('LocalStorage save error:', err);
+      }
+      pendingRemotePayload = null;
+      lastLocalUpdatedAt = Date.now();
+      if (!(db && auth?.currentUser && fb)) {
+        setSyncStatus('saved');
+        return;
+      }
       setSyncStatus('saving');
       clearTimeout(saveTimer);
       saveTimer = setTimeout(async () => {
+        saveTimer = null;
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-          if (db && auth?.currentUser && fb) {
-            const ref = getCloudDocRef();
-            await fb.setDoc(ref, { payload: JSON.stringify(data), updatedAt: Date.now() }, { merge: true });
-          }
+          const ref = getCloudDocRef();
+          const writeTs = Date.now();
+          lastLocalUpdatedAt = writeTs;
+          await fb.setDoc(ref, {
+            payload: JSON.stringify(data),
+            updatedAt: writeTs,
+            clientId: CLIENT_ID
+          }, { merge: true });
           setSyncStatus('saved');
         } catch (err) {
           console.error('Save error:', err);
           setSyncStatus('error');
         }
-      }, 300);
+      }, 650);
     }
 
     function subscribeSharedCloud() {
@@ -1174,22 +1227,29 @@
       const ref = getCloudDocRef();
       unsubscribeSnapshot = fb.onSnapshot(ref, (snap) => {
         cloudConnected = true;
+        // Ignore local optimistic echoes so we never blur active inputs or dismiss the keyboard
+        if (snap.metadata && snap.metadata.hasPendingWrites) {
+          return;
+        }
         if (snap.exists()) {
-          try {
-            const raw = snap.data().payload;
-            if (raw) {
-              isRemoteUpdate = true;
-              data = normalizeLoadedState(JSON.parse(raw));
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-              updateOwnerLabel();
-              updateAuthScreenMode();
-              renderCurrentTab();
-              setSyncStatus('saved');
-              setTimeout(() => { isRemoteUpdate = false; }, 100);
-            }
-          } catch (e) {
-            console.error('Parse error:', e);
+          const snapData = snap.data() || {};
+          // Ignore echoes of our own writes from this tab
+          if (snapData.clientId && snapData.clientId === CLIENT_ID) {
+            setSyncStatus('saved');
+            return;
           }
+          // Ignore stale snapshots older than our local edit
+          if (snapData.updatedAt && lastLocalUpdatedAt && snapData.updatedAt <= lastLocalUpdatedAt) {
+            return;
+          }
+          const raw = snapData.payload;
+          if (!raw) return;
+          // If the user is actively typing or has a pending save, defer re-render until they stop editing
+          if (isUserActivelyEditing() || saveTimer) {
+            pendingRemotePayload = raw;
+            return;
+          }
+          applyRemotePayload(raw);
         } else {
           // Seed cloud with current local data on first connect
           scheduleSave();
