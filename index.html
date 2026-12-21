@@ -386,7 +386,7 @@
 
     <!-- MAIN CONTENT AREA -->
     <main class="flex-1 lg:pl-72 min-h-screen pb-24 lg:pb-16">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 pt-4 sm:pt-5 lg:pt-6">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 pt-4 sm:pt-5 lg:pt-7">
         <!-- Top-Right Relationship Milestone Pill -->
         <div class="flex justify-center sm:justify-end mb-4">
           <button id="top-milestones-pill" type="button" title="Онцгой өдрүүд харах"
@@ -902,18 +902,22 @@
     }
 
     // =========================================================================
-    // 2. APP STATE & PERSISTENCE SETUP (LOCALSTORAGE + OPTIONAL FIREBASE)
+    // 2. APP STATE & PERSISTENCE SETUP (LOCALSTORAGE + FIREBASE CLOUD SYNC)
     // =========================================================================
+    // ☁️ Утас + Компьютер хоёр дээр автоматаар синк хийх Firebase тохиргоогоо энд тавина:
+    const CUSTOM_FIREBASE_CONFIG = null;
+    const SHARED_CLOUD_DOC = 'lucifer_2027_main';
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'lucifer-planner-2027-mn';
-    const firebaseConfig = typeof __firebase_config !== 'undefined'
+    const firebaseConfig = CUSTOM_FIREBASE_CONFIG || (typeof __firebase_config !== 'undefined'
       ? JSON.parse(__firebase_config)
-      : null;
+      : null);
 
     let app = null;
     let auth = null;
     let db = null;
     let fb = null;
     let currentUser = null;
+    let cloudConnected = false;
     let unsubscribeSnapshot = null;
     let saveTimer = null;
     let isRemoteUpdate = false;
@@ -989,20 +993,12 @@
         app = appMod.initializeApp(firebaseConfig);
         auth = authMod.getAuth(app);
         db = fsMod.getFirestore(app);
-        document.getElementById('firebase-auth-block').classList.remove('hidden');
         authMod.onAuthStateChanged(auth, (user) => {
           currentUser = user;
-          if (user) {
-            document.getElementById('auth-screen').classList.add('hidden');
-            document.getElementById('app-shell').classList.remove('hidden');
-            updateOwnerLabel();
-            setSyncStatus('saved');
-            renderNav();
-            renderCurrentTab();
-            subscribeUserData(user);
-          } else {
-            document.getElementById('app-shell').classList.add('hidden');
-            document.getElementById('auth-screen').classList.remove('hidden');
+          // Respect fixed PIN lock: only subscribe after unlocking into app shell
+          const appShell = document.getElementById('app-shell');
+          if (user && appShell && !appShell.classList.contains('hidden')) {
+            subscribeSharedCloud();
           }
         });
       } catch (err) {
@@ -1010,6 +1006,23 @@
       }
     }
     initOptionalFirebase();
+
+    async function connectCloudSync() {
+      if (!firebaseConfig || !auth || !db || !fb) return;
+      try {
+        if (!auth.currentUser) {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await fb.signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await fb.signInAnonymously(auth);
+          }
+        }
+        subscribeSharedCloud();
+      } catch (err) {
+        console.error('Cloud sync connect error:', err);
+        setSyncStatus('error');
+      }
+    }
 
     // =========================================================================
     // 3. UI HELPERS (TOAST, CONFIRM MODAL, SYNC INDICATOR, DATE/MONEY HELPERS)
@@ -1062,7 +1075,7 @@
       const textD = document.getElementById('sync-text-drawer');
       const label = document.getElementById('sync-mode-label');
       const labelD = document.getElementById('sync-mode-drawer');
-      const modeText = (db && currentUser) ? 'Cloud' : 'Төхөөрөмжид';
+      const modeText = (db && cloudConnected) ? 'Cloud синк' : (db ? 'Холбож байна...' : 'Төхөөрөмжид');
       if (label) label.textContent = modeText;
       if (labelD) labelD.textContent = modeText;
       if (status === 'saving') {
@@ -1122,6 +1135,10 @@
     // =========================================================================
     // 4. PERSISTENCE (LOCALSTORAGE + OPTIONAL FIRESTORE + BACKUP EXPORT/IMPORT)
     // =========================================================================
+    function getCloudDocRef() {
+      return fb.doc(db, 'planners', SHARED_CLOUD_DOC);
+    }
+
     function scheduleSave() {
       if (isRemoteUpdate) return;
       setSyncStatus('saving');
@@ -1129,8 +1146,8 @@
       saveTimer = setTimeout(async () => {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-          if (db && currentUser && fb) {
-            const ref = fb.doc(db, 'artifacts', appId, 'users', currentUser.uid, 'planner', 'main_2027');
+          if (db && auth?.currentUser && fb) {
+            const ref = getCloudDocRef();
             await fb.setDoc(ref, { payload: JSON.stringify(data), updatedAt: Date.now() }, { merge: true });
           }
           setSyncStatus('saved');
@@ -1141,11 +1158,12 @@
       }, 300);
     }
 
-    function subscribeUserData(user) {
-      if (!db || !user || !fb) return;
+    function subscribeSharedCloud() {
+      if (!db || !fb) return;
       if (unsubscribeSnapshot) unsubscribeSnapshot();
-      const ref = fb.doc(db, 'artifacts', appId, 'users', user.uid, 'planner', 'main_2027');
+      const ref = getCloudDocRef();
       unsubscribeSnapshot = fb.onSnapshot(ref, (snap) => {
+        cloudConnected = true;
         if (snap.exists()) {
           try {
             const raw = snap.data().payload;
@@ -1163,10 +1181,12 @@
             console.error('Parse error:', e);
           }
         } else {
+          // Seed cloud with current local data on first connect
           scheduleSave();
         }
       }, (err) => {
         console.error('Snapshot error:', err);
+        cloudConnected = false;
         setSyncStatus('error');
       });
     }
@@ -1565,6 +1585,7 @@
       setSyncStatus('saved');
       renderNav();
       renderCurrentTab();
+      connectCloudSync();
       showToast('Тавтай морил, Lucifer! ♡');
     }
 
@@ -1717,7 +1738,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <p class="text-xs font-medium uppercase tracking-widest text-terracotta mb-1">${selectedDate.slice(0, 4)} • Өдөр тутам</p>
-              <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-ink">Өдрийн төлөвлөгөө</h1>
+              <h1 class="font-serif text-2xl sm:text-3xl lg:text-5xl font-semibold text-ink">Өдрийн төлөвлөгөө</h1>
               <p class="text-xs sm:text-sm text-inkMuted mt-1">${formatDateMN(selectedDate)}${selectedDate === TODAY_STR ? ' · <span class="text-terracotta font-medium">Өнөөдөр</span>' : ''}</p>
             </div>
             <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
@@ -2022,7 +2043,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <p class="text-xs font-medium uppercase tracking-widest text-terracotta mb-1">${weekInfo ? weekInfo.start.slice(0, 4) : '2027'} • Долоо хоног</p>
-              <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-ink">Долоо хоногийн төлөвлөгөө</h1>
+              <h1 class="font-serif text-2xl sm:text-3xl lg:text-5xl font-semibold text-ink">Долоо хоногийн төлөвлөгөө</h1>
             </div>
             <div class="flex items-center gap-2 bg-card p-1.5 rounded-2xl border border-borderWarm shadow-soft self-start sm:self-auto">
               <button id="wk-prev" class="w-9 h-9 rounded-xl hover:bg-cream flex items-center justify-center">←</button>
@@ -2053,7 +2074,7 @@
           </div>
 
           <!-- Monday - Sunday Cards -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
             ${WEEKDAYS_FULL.map(wd => {
               const items = week.days[wd] || [];
               return `
@@ -2153,7 +2174,7 @@
       const showCycle = !!data.cycle?.showOnCalendar;
       const cells = [];
       for (let i = 0; i < startOffset; i++) {
-        cells.push(`<div class="h-14 sm:h-20 rounded-2xl bg-transparent"></div>`);
+        cells.push(`<div class="h-14 sm:h-20 lg:h-28 xl:h-32 rounded-2xl bg-transparent"></div>`);
       }
       for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${mMeta.prefix}${String(d).padStart(2, '0')}`;
@@ -2170,11 +2191,11 @@
 
         cells.push(`
           <button data-cal-date="${dateStr}"
-            class="h-14 sm:h-20 p-2 rounded-2xl border text-left flex flex-col justify-between transition hover:shadow-soft hover:border-blush
+            class="h-14 sm:h-20 lg:h-28 xl:h-32 p-2 lg:p-3 rounded-2xl border text-left flex flex-col justify-between transition hover:shadow-soft hover:border-blush
             ${holiday ? 'bg-terracottaLight border-terracotta/50' : isPeriodLogged ? 'bg-blushLight/70 border-blush/60' : isPeriodPred ? 'bg-card border-dashed border-blush/70' : 'bg-card border-borderWarm'}
             ${isToday ? 'ring-2 ring-ink/60 ring-offset-1' : ''}">
             <div class="flex items-center justify-between w-full">
-              <span class="text-xs sm:text-sm font-semibold ${holiday ? 'text-terracotta' : isWeekend ? 'text-dustyBlue' : 'text-ink'}">${d}</span>
+              <span class="text-xs sm:text-sm lg:text-base font-semibold ${holiday ? 'text-terracotta' : isWeekend ? 'text-dustyBlue' : 'text-ink'}">${d}</span>
               <span class="flex items-center gap-1">
                 ${specialDay ? '<span class="text-[10px] leading-none text-terracotta" title="Онцгой өдөр">♡</span>' : ''}
                 ${isPeriodLogged ? '<span class="w-1.5 h-1.5 rounded-full bg-blush" title="Сарын тэмдэг"></span>' : ''}
@@ -2191,7 +2212,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <p class="text-xs font-medium uppercase tracking-widest text-terracotta mb-1">${mMeta.year} • Жилийн хуанли</p>
-              <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-ink">${mMeta.fullTitle}</h1>
+              <h1 class="font-serif text-2xl sm:text-3xl lg:text-5xl font-semibold text-ink">${mMeta.fullTitle}</h1>
             </div>
           </div>
 
@@ -2346,7 +2367,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <p class="text-xs font-medium uppercase tracking-widest text-terracotta mb-1">${mMeta.year} • Дадал</p>
-              <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-ink">Дадлын хяналт</h1>
+              <h1 class="font-serif text-2xl sm:text-3xl lg:text-5xl font-semibold text-ink">Дадлын хяналт</h1>
               <p class="text-xs sm:text-sm text-inkMuted mt-1">Хийсэн өдрөө будаарай. Дадлын нэрийг өөрчилж, шинээр нэмж болно.</p>
             </div>
             <form id="habit-add-form" class="flex gap-2">
@@ -2581,7 +2602,7 @@
 
       const cells = [];
       for (let i = 0; i < startOffset; i++) {
-        cells.push(`<div class="h-12 sm:h-14 rounded-2xl"></div>`);
+        cells.push(`<div class="h-12 sm:h-14 lg:h-16 xl:h-[76px] rounded-2xl"></div>`);
       }
       for (let d = 1; d <= daysInMonth; d++) {
         const ds = `${mMeta.prefix}${String(d).padStart(2, '0')}`;
@@ -2602,7 +2623,7 @@
 
         cells.push(`
           <button data-cyc-date="${ds}"
-            class="h-12 sm:h-14 rounded-2xl border flex flex-col items-center justify-center gap-0.5 transition
+            class="h-12 sm:h-14 lg:h-16 xl:h-[76px] rounded-2xl border flex flex-col items-center justify-center gap-0.5 transition
             ${cellCls} ${isSel ? 'ring-2 ring-ink ring-offset-1 scale-[1.03]' : isToday ? 'ring-1 ring-ink/40' : ''}">
             <span class="text-xs sm:text-sm leading-none">${d}</span>
             <span class="flex items-center gap-0.5 h-2">
@@ -2619,7 +2640,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <p class="text-xs font-medium uppercase tracking-widest text-terracotta mb-1">${mMeta.year} • Өөртөө анхааръя</p>
-              <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-ink">Эрүүл мэнд & Сарын мөчлөг</h1>
+              <h1 class="font-serif text-2xl sm:text-3xl lg:text-5xl font-semibold text-ink">Эрүүл мэнд & Сарын мөчлөг</h1>
               <p class="text-xs sm:text-sm text-inkMuted mt-1">Өдрөө дарж тэмдэглэхэд дараагийн мөчлөгийг автоматаар тооцоолно.</p>
             </div>
             <div class="flex items-center gap-3 bg-card px-4 py-2.5 rounded-2xl border border-borderWarm shadow-soft self-start sm:self-auto">
@@ -2894,22 +2915,22 @@
 
     function buildFinanceSummaryCards(s) {
       return `
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div class="bg-card rounded-3xl p-4 sm:p-5 shadow-soft border border-borderWarm">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+          <div class="bg-card rounded-3xl p-4 sm:p-5 lg:p-6 shadow-soft border border-borderWarm">
             <span class="inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-sageLight text-ink mb-2">Үндсэн орлого</span>
-            <p class="font-serif text-2xl sm:text-3xl font-semibold text-ink">${formatMoney(s.income)}</p>
+            <p class="font-serif text-xl sm:text-2xl lg:text-4xl font-semibold text-ink">${formatMoney(s.income)}</p>
           </div>
-          <div class="bg-card rounded-3xl p-4 sm:p-5 shadow-soft border border-borderWarm">
+          <div class="bg-card rounded-3xl p-4 sm:p-5 lg:p-6 shadow-soft border border-borderWarm">
             <span class="inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-dustyBlueLight text-ink mb-2">Нэмэлт орлого</span>
-            <p class="font-serif text-2xl sm:text-3xl font-semibold text-ink">${formatMoney(s.extraIncome)}</p>
+            <p class="font-serif text-xl sm:text-2xl lg:text-4xl font-semibold text-ink">${formatMoney(s.extraIncome)}</p>
           </div>
-          <div class="bg-card rounded-3xl p-4 sm:p-5 shadow-soft border border-borderWarm">
+          <div class="bg-card rounded-3xl p-4 sm:p-5 lg:p-6 shadow-soft border border-borderWarm">
             <span class="inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-terracottaLight text-ink mb-2">Зарлага</span>
-            <p class="font-serif text-2xl sm:text-3xl font-semibold text-ink">${formatMoney(s.expense)}</p>
+            <p class="font-serif text-xl sm:text-2xl lg:text-4xl font-semibold text-ink">${formatMoney(s.expense)}</p>
           </div>
-          <div class="bg-card rounded-3xl p-4 sm:p-5 shadow-soft border border-borderWarm">
+          <div class="bg-card rounded-3xl p-4 sm:p-5 lg:p-6 shadow-soft border border-borderWarm">
             <span class="inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-blushLight text-ink mb-2">Үлдэгдэл</span>
-            <p class="font-serif text-2xl sm:text-3xl font-semibold ${s.balance < 0 ? 'text-red-500' : 'text-ink'}">${s.balance < 0 ? '-' : ''}${formatMoney(Math.abs(s.balance))}</p>
+            <p class="font-serif text-xl sm:text-2xl lg:text-4xl font-semibold ${s.balance < 0 ? 'text-red-500' : 'text-ink'}">${s.balance < 0 ? '-' : ''}${formatMoney(Math.abs(s.balance))}</p>
           </div>
         </div>
       `;
@@ -3292,7 +3313,7 @@
                   <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-terracotta inline-block"></span>Зарлага</span>
                 </div>
               </div>
-              <div class="grid grid-cols-12 gap-1.5 sm:gap-2 items-end h-44 pt-4 border-b border-borderWarm/60">
+              <div class="grid grid-cols-12 gap-1.5 sm:gap-2 lg:gap-3 items-end h-44 lg:h-64 pt-4 border-b border-borderWarm/60">
                 ${monthlyStats.map(ms => {
                   const incH = Math.round((ms.income / maxM) * 100);
                   const extH = Math.round((ms.extraIncome / maxM) * 100);
@@ -3479,7 +3500,7 @@
         <div class="space-y-6 fade-slide">
           <div>
             <p class="text-xs font-medium uppercase tracking-widest text-terracotta mb-1">${financeSubTab === 'weekly' ? (WEEKS_2027.find(w => w.num === financeWeek)?.start.slice(0, 4) || '2027') : financeSubTab === 'monthly' || financeSubTab === 'recurring' ? fMeta.year : '2027'} • Хувийн санхүү</p>
-            <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-ink">Санхүүгийн тооцоо</h1>
+            <h1 class="font-serif text-2xl sm:text-3xl lg:text-5xl font-semibold text-ink">Санхүүгийн тооцоо</h1>
             <p class="text-xs sm:text-sm text-inkMuted mt-1">Нэг удаа бүртгэхэд долоо хоног, сар, улирал, жилийн тайланд автоматаар нэгтгэгдэнэ.</p>
           </div>
           <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -3835,7 +3856,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <p class="font-script text-[22px] text-terracotta leading-none mb-1">From Dope to Lucifer</p>
-              <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-ink">2027 Эхлэл & 2026 Эргэн харах</h1>
+              <h1 class="font-serif text-2xl sm:text-3xl lg:text-5xl font-semibold text-ink">2027 Эхлэл & 2026 Эргэн харах</h1>
             </div>
             <div class="flex bg-card p-1 rounded-2xl border border-borderWarm shadow-soft self-start">
               <button id="sub-2027" class="px-4 py-2 rounded-xl text-xs font-medium transition ${startSubTab === '2027' ? 'bg-ink text-cream' : 'text-inkMuted'}">2027 Эхлэл</button>
@@ -3986,7 +4007,7 @@
         <div class="space-y-6 fade-slide">
           <div>
             <p class="text-xs font-medium uppercase tracking-widest text-terracotta mb-1">2027 • Зорилго</p>
-            <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-ink">Гол зорилгууд & Улирлын төлөвлөгөө</h1>
+            <h1 class="font-serif text-2xl sm:text-3xl lg:text-5xl font-semibold text-ink">Гол зорилгууд & Улирлын төлөвлөгөө</h1>
             <p class="text-xs sm:text-sm text-inkMuted mt-1">Тодорхой. Хэмжигдэхүйц. Хугацаатай.</p>
           </div>
 
@@ -4185,7 +4206,7 @@
       let inner = '';
       if (lifeSubTab === 'vision') {
         inner = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-5">
             ${VISION_CATEGORIES.map(cat => {
               const v = data.vision[cat] || { note: '', imageUrl: '' };
               return `
@@ -4343,7 +4364,7 @@
         <div class="space-y-6 fade-slide">
           <div>
             <p class="text-xs font-medium uppercase tracking-widest text-terracotta mb-1">2027 • Хүсэл мөрөөдөл</p>
-            <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-ink">Хүсэл, Хобби & Хуримтлал</h1>
+            <h1 class="font-serif text-2xl sm:text-3xl lg:text-5xl font-semibold text-ink">Хүсэл, Хобби & Хуримтлал</h1>
           </div>
           <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
             ${tabs.map(t => `
@@ -4539,7 +4560,7 @@
         <div class="space-y-6 fade-slide">
           <div>
             <p class="text-xs font-medium uppercase tracking-widest text-terracotta mb-1">2027 • Чөлөөт орон зай</p>
-            <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-ink">Ном, Кино & Тэмдэглэл</h1>
+            <h1 class="font-serif text-2xl sm:text-3xl lg:text-5xl font-semibold text-ink">Ном, Кино & Тэмдэглэл</h1>
           </div>
           <div class="flex gap-2">
             <button data-media-tab="books" class="px-4 py-2 rounded-2xl text-xs font-medium border transition ${mediaSubTab === 'books' ? 'bg-ink text-cream border-ink' : 'bg-card text-inkMuted border-borderWarm'}">📚 Ном</button>
