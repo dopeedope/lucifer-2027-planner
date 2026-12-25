@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF7F2"/>
+      <stop offset="55%" stop-color="#F9ECEE"/>
+      <stop offset="100%" stop-color="#EEF4EC"/>
+    </linearGradient>
+    <linearGradient id="heart" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8B4B8"/>
+      <stop offset="100%" stop-color="#D99B82"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="#EAE2D6" stroke-width="6"/>
+  <path d="M256 178 C242 138, 178 134, 166 184 C154 234, 214 274, 256 308 C298 274, 358 234, 346 184 C334 134, 270 138, 256 178 Z" fill="url(#heart)"/>
+  <text x="256" y="388" text-anchor="middle" font-family="Georgia, serif" font-size="68" font-weight="600" fill="#3D352E" letter-spacing="4">2027</text>
+  <text x="256" y="432" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="30" fill="#D99B82">D ♡ L</text>
+</svg>

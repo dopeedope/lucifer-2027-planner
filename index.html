@@ -7,6 +7,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="From Dope to Lucifer" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <title>2027 • From Dope to Lucifer</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -103,6 +107,16 @@
     .safe-bottom {
       padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
     }
+    /* Crisp PDF / Print stylesheet */
+    @media print {
+      body { background: #FFFFFF !important; }
+      aside, header, nav, #mobile-drawer, #mobile-drawer-backdrop, #mobile-bottom-nav,
+      #toast-container, #confirm-modal, #settings-modal, #search-modal, #auth-screen,
+      #top-bar-actions, .no-print { display: none !important; }
+      main { padding-left: 0 !important; padding-bottom: 0 !important; }
+      main > div { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      section, .shadow-soft, .shadow-card { box-shadow: none !important; break-inside: avoid; }
+    }
     /* Hide scrollbar for mobile horizontal tabs */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
@@ -146,6 +160,21 @@
       <div class="flex justify-end gap-3">
         <button id="confirm-cancel" class="px-4 py-2 rounded-2xl text-sm font-medium text-inkMuted hover:bg-creamDark transition">Болих</button>
         <button id="confirm-ok" class="px-5 py-2 rounded-2xl text-sm font-medium bg-terracotta text-white hover:opacity-90 transition shadow-sm">Тийм, үргэлжлүүлэх</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Search Modal (#6) -->
+  <div id="search-modal" class="fixed inset-0 z-[55] hidden items-start justify-center bg-ink/30 backdrop-blur-sm p-4 pt-12 sm:pt-20">
+    <div class="bg-card rounded-3xl max-w-xl w-full max-h-[80vh] flex flex-col shadow-card border border-borderWarm fade-slide overflow-hidden">
+      <div class="flex items-center gap-3 px-5 py-4 border-b border-borderWarm/70">
+        <span class="text-base text-inkMuted">🔍</span>
+        <input id="global-search-input" type="text" placeholder="Зорилго, өдөр, тэмдэглэл, санхүү, дурсамжаас хайх..."
+          class="flex-1 bg-transparent text-sm text-ink placeholder:text-inkMuted/60 focus:outline-none" />
+        <button id="search-close" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-inkMuted hover:text-ink transition" title="Хаах">✕</button>
+      </div>
+      <div id="global-search-results" class="p-4 overflow-y-auto flex-1 space-y-2">
+        <p class="text-xs text-inkMuted text-center py-8">Үг бичээд хайж эхлээрэй ✨</p>
       </div>
     </div>
   </div>
@@ -274,19 +303,19 @@
   <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
 
     <!-- DESKTOP SIDEBAR -->
-    <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-card border-r border-borderWarm px-5 py-7 z-30">
-      <div class="px-2 mb-7">
+    <aside class="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-card border-r border-borderWarm px-4 py-5 z-30">
+      <div class="px-2 mb-4">
         <div class="inline-flex items-center gap-1.5 text-terracotta mb-1">
           <span class="text-xs">✦</span><span class="font-script text-[22px] leading-none">From Dope to Lucifer</span>
         </div>
         <h2 class="font-serif text-[26px] font-semibold text-ink leading-tight">Шинэ жил, Шинэ би</h2>
-        <p id="sidebar-owner-name" class="text-xs text-inkMuted mt-2 truncate">Lucifer-ийн хувийн дэвтэр ♡</p>
+        <p id="sidebar-owner-name" class="text-xs text-inkMuted mt-1 truncate">Lucifer-ийн хувийн дэвтэр ♡</p>
       </div>
 
-      <nav id="desktop-nav" class="flex-1 space-y-1 overflow-y-auto"></nav>
+      <nav id="desktop-nav" class="flex-1 space-y-0.5 overflow-y-auto"></nav>
 
       <!-- Sync Status, Backup & Sign Out -->
-      <div class="pt-5 mt-4 border-t border-borderWarm space-y-3">
+      <div class="pt-3 mt-3 border-t border-borderWarm space-y-2">
         <div class="flex items-center justify-between px-2">
           <div class="flex items-center gap-2 text-xs text-inkMuted">
             <span id="sync-dot" class="w-2 h-2 rounded-full bg-sage inline-block"></span>
@@ -296,12 +325,16 @@
         </div>
         <div class="flex gap-2">
           <button id="btn-export-desktop" title="Бүх өгөгдлөө файл болгон нөөцлөх"
-            class="flex-1 px-3 py-2 rounded-2xl text-[11px] font-medium text-inkMuted hover:text-ink bg-cream/70 hover:bg-cream transition border border-borderWarm/70">
-            ↓ Нөөцлөх
+            class="flex-1 px-2.5 py-2 rounded-2xl text-[11px] font-medium text-inkMuted hover:text-ink bg-cream/70 hover:bg-cream transition border border-borderWarm/70">
+            ↓ Нөөц
           </button>
           <button id="btn-import-desktop" title="Нөөц файлаас сэргээх"
-            class="flex-1 px-3 py-2 rounded-2xl text-[11px] font-medium text-inkMuted hover:text-ink bg-cream/70 hover:bg-cream transition border border-borderWarm/70">
+            class="flex-1 px-2.5 py-2 rounded-2xl text-[11px] font-medium text-inkMuted hover:text-ink bg-cream/70 hover:bg-cream transition border border-borderWarm/70">
             ↑ Сэргээх
+          </button>
+          <button id="btn-print-desktop" title="Одоогийн хуудсыг PDF болгох / хэвлэх"
+            class="px-2.5 py-2 rounded-2xl text-[11px] font-medium text-inkMuted hover:text-ink bg-cream/70 hover:bg-cream transition border border-borderWarm/70">
+            🖨
           </button>
         </div>
         <div class="flex gap-2">
@@ -327,6 +360,7 @@
           <span id="mobile-active-label" class="text-[11px] font-medium text-inkMuted block truncate">Өдрийн төлөвлөгөө</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-search-mobile" class="w-9 h-9 rounded-2xl bg-card border border-borderWarm shadow-soft flex items-center justify-center text-xs text-inkMuted active:scale-95 transition" title="Хайх">🔍</button>
           <span id="sync-dot-mobile" class="w-2 h-2 rounded-full bg-sage inline-block" title="Хадгалагдсан"></span>
           <button id="btn-settings-mobile" class="w-9 h-9 rounded-2xl bg-card border border-borderWarm shadow-soft flex items-center justify-center text-xs text-inkMuted active:scale-95 transition" title="Тохиргоо">⚙</button>
         </div>
@@ -335,21 +369,21 @@
 
     <!-- MOBILE SLIDE-IN MENU DRAWER -->
     <div id="mobile-drawer-backdrop" class="lg:hidden fixed inset-0 z-40 hidden bg-ink/35 backdrop-blur-sm transition-opacity"></div>
-    <aside id="mobile-drawer" class="lg:hidden fixed inset-y-0 left-0 z-50 w-[82vw] max-w-[300px] bg-card border-r border-borderWarm shadow-card flex flex-col px-5 py-6 -translate-x-full transition-transform duration-300 ease-out">
-      <div class="flex items-start justify-between mb-6 px-1">
+    <aside id="mobile-drawer" class="lg:hidden fixed inset-y-0 left-0 z-50 w-[82vw] max-w-[300px] bg-card border-r border-borderWarm shadow-card flex flex-col px-4 py-4 -translate-x-full transition-transform duration-300 ease-out">
+      <div class="flex items-start justify-between mb-3 px-1">
         <div>
           <div class="inline-flex items-center gap-1.5 text-terracotta mb-0.5">
             <span class="text-xs">✦</span><span class="font-script text-[22px] leading-none">From Dope to Lucifer</span>
           </div>
           <h2 class="font-serif text-2xl font-semibold text-ink leading-tight">Шинэ жил, Шинэ би</h2>
-          <p id="drawer-owner-name" class="text-xs text-inkMuted mt-1 truncate">Lucifer-ийн хувийн дэвтэр ♡</p>
+          <p id="drawer-owner-name" class="text-xs text-inkMuted mt-0.5 truncate">Lucifer-ийн хувийн дэвтэр ♡</p>
         </div>
         <button id="btn-mobile-menu-close" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-inkMuted" aria-label="Хаах">✕</button>
       </div>
 
-      <nav id="mobile-nav" class="flex-1 space-y-1 overflow-y-auto pr-1"></nav>
+      <nav id="mobile-nav" class="flex-1 space-y-0.5 overflow-y-auto pr-1"></nav>
 
-      <div class="pt-4 mt-3 border-t border-borderWarm space-y-2.5">
+      <div class="pt-3 mt-2 border-t border-borderWarm space-y-2">
         <div class="flex items-center justify-between px-1">
           <div class="flex items-center gap-2 text-xs text-inkMuted">
             <span id="sync-dot-drawer" class="w-2 h-2 rounded-full bg-sage inline-block"></span>
@@ -358,8 +392,9 @@
           <span id="sync-mode-drawer" class="text-[11px] text-inkMuted/70">Төхөөрөмжид</span>
         </div>
         <div class="flex gap-2">
-          <button id="btn-export-mobile" class="flex-1 px-3 py-2 rounded-2xl text-[11px] font-medium text-inkMuted hover:text-ink bg-cream/70 border border-borderWarm/70">↓ Нөөцлөх</button>
-          <button id="btn-import-mobile" class="flex-1 px-3 py-2 rounded-2xl text-[11px] font-medium text-inkMuted hover:text-ink bg-cream/70 border border-borderWarm/70">↑ Сэргээх</button>
+          <button id="btn-export-mobile" class="flex-1 px-2.5 py-2 rounded-2xl text-[11px] font-medium text-inkMuted hover:text-ink bg-cream/70 border border-borderWarm/70">↓ Нөөц</button>
+          <button id="btn-import-mobile" class="flex-1 px-2.5 py-2 rounded-2xl text-[11px] font-medium text-inkMuted hover:text-ink bg-cream/70 border border-borderWarm/70">↑ Сэргээх</button>
+          <button id="btn-print-mobile" class="px-2.5 py-2 rounded-2xl text-[11px] font-medium text-inkMuted hover:text-ink bg-cream/70 border border-borderWarm/70" title="PDF / Хэвлэх">🖨</button>
         </div>
         <button id="btn-logout-mobile" class="w-full py-2.5 rounded-2xl text-xs font-medium text-inkMuted hover:text-ink bg-cream/60 border border-borderWarm/70">Нүүр хуудас</button>
       </div>
@@ -387,8 +422,12 @@
     <!-- MAIN CONTENT AREA -->
     <main class="flex-1 lg:pl-72 min-h-screen pb-24 lg:pb-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 pt-4 sm:pt-5 lg:pt-7">
-        <!-- Top-Right Relationship Milestone Pill -->
-        <div class="flex justify-center sm:justify-end mb-4">
+        <!-- Top-Right Bar: Global Search + Relationship Milestone Pill -->
+        <div id="top-bar-actions" class="flex flex-wrap items-center justify-center sm:justify-end gap-2 mb-4">
+          <button id="btn-search-desktop" type="button" title="Хайх (⌘K / Ctrl+K)"
+            class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-card border border-borderWarm shadow-soft text-xs font-medium text-inkMuted hover:text-ink hover:border-blush transition">
+            <span>🔍</span><span>Хайх</span>
+          </button>
           <button id="top-milestones-pill" type="button" title="Онцгой өдрүүд харах"
             class="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-blushLight via-card to-terracottaLight border border-blush/50 shadow-soft text-[11px] sm:text-xs font-medium text-ink hover:shadow-card hover:border-blush transition"></button>
         </div>
@@ -439,11 +478,37 @@
       { id: 'habits', label: 'Дадлын хяналт', icon: '🌿' },
       { id: 'cycle', label: 'Эрүүл мэнд', icon: '🌷' },
       { id: 'finance', label: 'Санхүүгийн тооцоо', icon: '💰' },
+      { id: 'love', label: 'Бидний орон зай', icon: '💌' },
+      { id: 'insights', label: 'Тойм & Горим', icon: '📊' },
       { id: 'start', label: '2027 Эхлэл & 2026', icon: '✨' },
       { id: 'goals', label: 'Зорилго & Улирал', icon: '🎯' },
       { id: 'life', label: 'Хүсэл, Хобби, Хуримтлал', icon: '🌸' },
       { id: 'media', label: 'Ном, Кино & Тэмдэглэл', icon: '📖' }
     ];
+
+    const DEFAULT_OPEN_WHEN = [
+      { id: 'ow_sad', label: 'Гунигтай үедээ нээ', icon: '🌧️', message: 'Хэрвээ сэтгэл чинь жаахан хүнд байвал нэг гүнзгий амьсгал аваад намайг санаарай. Чи хэзээ ч ганцаараа биш шүү. Бүх зүйл өнгөрч, дараа нь заавал илүү гэгээтэй болдог. Би чамд үргэлж хайртай — Dope ♡' },
+      { id: 'ow_tired', label: 'Ядарсан үедээ нээ', icon: '🌙', message: 'Өнөөдөр чи үнэхээр их хичээсэн байна. Одоо бүх ажлаа түр хойш тавиад, дулаан хөнжил эсвэл амттай цай аваад амарч болно шүү. Чиний эрүүл мэнд бүхнээс чухал — Dope ♡' },
+      { id: 'ow_miss', label: 'Намайг санасан үедээ нээ', icon: '🤍', message: 'Би ч бас чамайг яг одоо санаж байгаа байх! Энэ мөчийг уншаад над руу нэг жижиг зурвас бичээрэй, эсвэл зүгээр л нүдээ аниад бидний хамтдаа инээж байсан дурсамжаа санаарай — Dope ♡' },
+      { id: 'ow_doubt', label: 'Өөрөө өөртөө эргэлзэх үедээ нээ', icon: '✨', message: 'Чиний чадвар, ухаан, сайхан сэтгэлийг би бүхнээс илүү сайн мэднэ. Заримдаа өөртөө итгэхэд хэцүү санагдвал миний итгэлийг түр зээлж аваарай — чи чадна, Lucifer! — Dope ♡' },
+      { id: 'ow_happy', label: 'Аз жаргалтай үедээ нээ', icon: '🥂', message: 'Ямар гоё юм бэ! Энэ баяртай мэдрэмжээ сэтгэлдээ удаан хадгалаад, өөрөөрөө маш их бахархаарай. Чамтай хамт энэ мөчийг хуваалцахдаа би ч бас хамгийн их баяртай байна — Dope ♡' },
+      { id: 'ow_newyear', label: 'Шинэ он эхлэхэд нээ', icon: '🎆', message: '2027 оны мэнд, хайрт Lucifer минь! Энэ шинэ он бидэнд илүү олон инээд хөөр, аялал, мөрөөдлийн биелэлтийг авч ирэх болтугай. Жилийн бүх өдөр чамтай хамт — Dope ♡' }
+    ];
+
+    const DEFAULT_ROUTINES = {
+      morning: [
+        { id: 'rt_m1', text: 'Ус уух (1 аяга бүлээн ус)' },
+        { id: 'rt_m2', text: 'Нүүрээ угаах & тонер' },
+        { id: 'rt_m3', text: 'Чийгшүүлэгч & нарны тос' },
+        { id: 'rt_m4', text: 'Витамин уух' }
+      ],
+      evening: [
+        { id: 'rt_e1', text: 'Нүүрээ цэвэрлэх' },
+        { id: 'rt_e2', text: 'Серум / Шөнийн тос түрхэх' },
+        { id: 'rt_e3', text: 'Бага зэрэг сунгалт хийх' },
+        { id: 'rt_e4', text: 'Утсаа хойш тавьж амрах' }
+      ]
+    };
 
     const CYCLE_SYMPTOMS = [
       'Ядрах', 'Гэдэс өвдөх', 'Толгой өвдөх', 'Нуруу өвдөх',
@@ -783,6 +848,22 @@
           books: [],
           movies: []
         },
+        loveSpace: {
+          openWhen: DEFAULT_OPEN_WHEN.map(o => ({ ...o })),
+          openedIds: {},
+          memories: [], // { id, date, place, title, note, image }
+          capsule: {
+            message: '',
+            writtenAt: '',
+            unlockDate: '2027-12-31',
+            locked: false
+          }
+        },
+        routines: {
+          morning: DEFAULT_ROUTINES.morning.map(r => ({ ...r })),
+          evening: DEFAULT_ROUTINES.evening.map(r => ({ ...r })),
+          checks: {} // checks['YYYY-MM-DD'] = { [routineId]: true }
+        },
         notes: []
       };
     }
@@ -862,6 +943,17 @@
       if (typeof merged.cycle.showOnCalendar !== 'boolean') {
         merged.cycle.showOnCalendar = true;
       }
+      if (!merged.loveSpace || typeof merged.loveSpace !== 'object') {
+        merged.loveSpace = defaults.loveSpace;
+      }
+      if (!Array.isArray(merged.loveSpace.openWhen)) merged.loveSpace.openWhen = defaults.loveSpace.openWhen;
+      if (!merged.loveSpace.openedIds || typeof merged.loveSpace.openedIds !== 'object') merged.loveSpace.openedIds = {};
+      if (!Array.isArray(merged.loveSpace.memories)) merged.loveSpace.memories = [];
+      if (!merged.loveSpace.capsule || typeof merged.loveSpace.capsule !== 'object') merged.loveSpace.capsule = defaults.loveSpace.capsule;
+      if (!merged.routines || typeof merged.routines !== 'object') merged.routines = defaults.routines;
+      if (!Array.isArray(merged.routines.morning)) merged.routines.morning = defaults.routines.morning;
+      if (!Array.isArray(merged.routines.evening)) merged.routines.evening = defaults.routines.evening;
+      if (!merged.routines.checks || typeof merged.routines.checks !== 'object') merged.routines.checks = {};
       if (!merged.ownerName) {
         merged.ownerName = 'Lucifer';
       }
@@ -971,6 +1063,10 @@
     let cycleSelectedDate = initDate;
     let settingsTab = 'pin'; // 'pin' or 'love'
     let loveNoteOffset = 0;
+    let loveSubTab = 'openwhen'; // 'openwhen', 'countdown', 'memories', 'capsule'
+    let openWhenActiveId = null;
+    let insightsSubTab = 'overview'; // 'overview', 'routine'
+    let routineDate = initDate;
     let pinBuffer = '';
     let activeNoteId = null;
 
@@ -1682,7 +1778,181 @@
       closeMobileDrawer();
       document.getElementById('import-backup-input').click();
     });
-    document.getElementById('top-milestones-pill').addEventListener('click', () => openSettingsModal('love'));
+    document.getElementById('btn-print-desktop').addEventListener('click', () => window.print());
+    document.getElementById('btn-print-mobile').addEventListener('click', () => {
+      closeMobileDrawer();
+      setTimeout(() => window.print(), 250);
+    });
+    document.getElementById('top-milestones-pill').addEventListener('click', () => {
+      activeTab = 'love';
+      loveSubTab = 'countdown';
+      renderNav();
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // =========================================================================
+    // 5C. GLOBAL SEARCH (#6) & SERVICE WORKER (#10 PWA)
+    // =========================================================================
+    function openSearchModal() {
+      const modal = document.getElementById('search-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const inp = document.getElementById('global-search-input');
+      inp.focus();
+      renderGlobalSearchResults(inp.value);
+    }
+
+    function closeSearchModal() {
+      const modal = document.getElementById('search-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderGlobalSearchResults(query) {
+      const box = document.getElementById('global-search-results');
+      const q = (query || '').trim().toLowerCase();
+      if (!q) {
+        box.innerHTML = `<p class="text-xs text-inkMuted text-center py-8">Үг бичээд бүх дэвтэр, тэмдэглэл, зорилго, санхүүгээс хайгаарай ✨</p>`;
+        return;
+      }
+      const results = [];
+      const pushRes = (icon, section, title, snippet, onGo) => {
+        results.push({ icon, section, title, snippet, onGo });
+      };
+
+      // Daily entries
+      Object.entries(data.daily || {}).forEach(([ds, dObj]) => {
+        (dObj.top3 || []).forEach(g => {
+          if (g.text && g.text.toLowerCase().includes(q)) {
+            pushRes('☀️', `Өдөр · ${ds}`, g.text, 'Гол 3 зорилго', () => { activeTab = 'daily'; selectedDate = ds; });
+          }
+        });
+        (dObj.todos || []).forEach(t => {
+          if (t.text && t.text.toLowerCase().includes(q)) {
+            pushRes('☀️', `Өдөр · ${ds}`, t.text, t.done ? 'Биелсэн ажил' : 'Хийх зүйл', () => { activeTab = 'daily'; selectedDate = ds; });
+          }
+        });
+        Object.entries(dObj.schedule || {}).forEach(([hr, val]) => {
+          if (val && String(val).toLowerCase().includes(q)) {
+            pushRes('🕒', `Хуваарь · ${ds} ${hr}`, String(val), 'Цагийн хуваарь', () => { activeTab = 'daily'; selectedDate = ds; });
+          }
+        });
+        if (dObj.gratitude && dObj.gratitude.toLowerCase().includes(q)) {
+          pushRes('🤍', `Талархал · ${ds}`, dObj.gratitude, 'Өдрийн талархал', () => { activeTab = 'daily'; selectedDate = ds; });
+        }
+      });
+
+      // Notes
+      (data.notes || []).forEach(n => {
+        if ((n.title || '').toLowerCase().includes(q) || (n.body || '').toLowerCase().includes(q)) {
+          pushRes('✍️', `Тэмдэглэл · ${n.date || ''}`, n.title || 'Гарчиггүй', (n.body || '').slice(0, 90), () => { activeTab = 'media'; mediaSubTab = 'notes'; activeNoteId = n.id; });
+        }
+      });
+
+      // Books & Movies
+      (data.media?.books || []).forEach(b => {
+        if ((b.title || '').toLowerCase().includes(q)) {
+          pushRes('📚', 'Ном', b.title, b.done ? 'Уншиж дууссан' : 'Унших жагсаалт', () => { activeTab = 'media'; mediaSubTab = 'books'; });
+        }
+      });
+      (data.media?.movies || []).forEach(m => {
+        if ((m.title || '').toLowerCase().includes(q)) {
+          pushRes('🎬', 'Кино / Цуврал', m.title, m.done ? 'Үзсэн' : 'Үзэх жагсаалт', () => { activeTab = 'media'; mediaSubTab = 'movies'; });
+        }
+      });
+
+      // Goals
+      (data.goals?.main || []).forEach((g, i) => {
+        if ((g.goal || '').toLowerCase().includes(q) || (g.why || '').toLowerCase().includes(q)) {
+          pushRes('🎯', `Гол зорилго #${i + 1}`, g.goal || 'Зорилго', g.why || '', () => { activeTab = 'goals'; });
+        }
+      });
+      (data.goals?.other || []).forEach(g => {
+        if ((g.text || '').toLowerCase().includes(q)) {
+          pushRes('🎯', 'Бусад зорилго', g.text, g.done ? 'Биелсэн' : 'Төлөвлөсөн', () => { activeTab = 'goals'; });
+        }
+      });
+
+      // Finance transactions
+      (data.finance?.transactions || []).forEach(tx => {
+        if ((tx.note || '').toLowerCase().includes(q) || (tx.category || '').toLowerCase().includes(q)) {
+          const yy = Number((tx.date || '2027-01-01').slice(0, 4));
+          const mm = Number((tx.date || '2027-01-01').slice(5, 7));
+          pushRes('💰', `Санхүү · ${tx.date}`, `${tx.category}${tx.note ? ` · ${tx.note}` : ''}`, formatMoney(tx.amount), () => { activeTab = 'finance'; financeSubTab = 'monthly'; financeMonth = monthKeyFor(yy, mm); });
+        }
+      });
+
+      // Memories & Open When
+      (data.loveSpace?.memories || []).forEach(mem => {
+        if ((mem.title || '').toLowerCase().includes(q) || (mem.note || '').toLowerCase().includes(q) || (mem.place || '').toLowerCase().includes(q)) {
+          pushRes('📷', `Дурсамж · ${mem.date || ''}`, mem.title || 'Дурсамж', mem.place || (mem.note || '').slice(0, 60), () => { activeTab = 'love'; loveSubTab = 'memories'; });
+        }
+      });
+      (data.loveSpace?.openWhen || []).forEach(ow => {
+        if ((ow.label || '').toLowerCase().includes(q) || (ow.message || '').toLowerCase().includes(q)) {
+          pushRes('💌', 'Захидал', ow.label, (ow.message || '').slice(0, 70), () => { activeTab = 'love'; loveSubTab = 'openwhen'; openWhenActiveId = ow.id; });
+        }
+      });
+
+      if (results.length === 0) {
+        box.innerHTML = `<p class="text-xs text-inkMuted text-center py-8">"<strong>${escapeHtml(query)}</strong>" гэсэн илэрц олдсонгүй.</p>`;
+        return;
+      }
+
+      box.innerHTML = results.slice(0, 40).map((r, i) => `
+        <button type="button" data-sr-idx="${i}"
+          class="w-full text-left p-3 rounded-2xl bg-cream/60 hover:bg-blushLight/60 border border-borderWarm/70 hover:border-blush/50 transition flex items-start gap-3">
+          <span class="text-lg shrink-0 mt-0.5">${r.icon}</span>
+          <div class="min-w-0 flex-1">
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-terracotta">${escapeHtml(r.section)}</p>
+            <p class="text-sm font-medium text-ink truncate">${escapeHtml(r.title)}</p>
+            ${r.snippet ? `<p class="text-xs text-inkMuted truncate">${escapeHtml(r.snippet)}</p>` : ''}
+          </div>
+        </button>
+      `).join('');
+
+      box.querySelectorAll('[data-sr-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = results[Number(btn.dataset.srIdx)];
+          if (item && item.onGo) {
+            item.onGo();
+            closeSearchModal();
+            renderNav();
+            renderCurrentTab();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+      });
+    }
+
+    document.getElementById('btn-search-desktop').addEventListener('click', openSearchModal);
+    document.getElementById('btn-search-mobile').addEventListener('click', openSearchModal);
+    document.getElementById('search-close').addEventListener('click', closeSearchModal);
+    document.getElementById('search-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'search-modal') closeSearchModal();
+    });
+    document.getElementById('global-search-input').addEventListener('input', (e) => {
+      renderGlobalSearchResults(e.target.value);
+    });
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        const appShell = document.getElementById('app-shell');
+        if (appShell && !appShell.classList.contains('hidden')) {
+          e.preventDefault();
+          openSearchModal();
+        }
+      } else if (e.key === 'Escape') {
+        closeSearchModal();
+      }
+    });
+
+    // Register PWA Service Worker on http/https origins
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
     document.getElementById('import-backup-input').addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       handleImportFile(file);
@@ -1726,7 +1996,7 @@
         const active = item.id === activeTab;
         return `
           <button data-tab="${item.id}"
-            class="w-full flex items-center gap-2.5 px-3 py-2.5 lg:py-2 rounded-2xl text-[13px] font-medium transition-all text-left
+            class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-2xl text-[13px] font-medium transition-all text-left
             ${active
               ? 'bg-blushLight text-ink shadow-sm border border-blush/40'
               : 'text-inkMuted hover:bg-cream hover:text-ink border border-transparent'}">
@@ -1781,6 +2051,8 @@
         case 'habits': renderHabits(root); break;
         case 'cycle': renderCycle(root); break;
         case 'finance': renderFinance(root); break;
+        case 'love': renderLoveSpace(root); break;
+        case 'insights': renderInsights(root); break;
         case 'start': renderStart(root); break;
         case 'goals': renderGoals(root); break;
         case 'life': renderLife(root); break;
@@ -1840,6 +2112,24 @@
             </div>
           </section>
 
+          <!-- Mini Upcoming Countdown Strip (#2) -->
+          ${(() => {
+            const upcoming = getUpcomingCountdowns().slice(0, 2);
+            if (!upcoming.length) return '';
+            return `
+              <div class="flex flex-wrap items-center gap-2">
+                ${upcoming.map(u => `
+                  <button type="button" data-goto-countdown="1"
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-card border border-borderWarm hover:border-blush text-[11px] font-medium text-ink shadow-soft transition">
+                    <span>${u.icon}</span>
+                    <span>${escapeHtml(u.title)}:</span>
+                    <strong class="text-terracotta">${u.daysLeft === 0 ? 'Өнөөдөр!' : `${u.daysLeft} хоног`}</strong>
+                  </button>
+                `).join('')}
+              </div>
+            `;
+          })()}
+
           <!-- Weekday Badges (clickable to jump to any day of the current week) -->
           <div class="grid grid-cols-7 gap-1.5 sm:flex sm:gap-2">
             ${WEEKDAYS_SHORT.map((wd, idx) => {
@@ -1893,9 +2183,12 @@
 
               <!-- Хийх зүйлс (Interactive To-Do) -->
               <section class="bg-card rounded-3xl p-5 sm:p-6 shadow-soft border border-borderWarm">
-                <div class="flex items-center justify-between mb-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <h2 class="font-serif text-2xl font-semibold text-ink">Хийх зүйлс</h2>
-                  <span class="text-xs font-medium text-inkMuted">${doneTodos}/${totalTodos} (${pct}%)</span>
+                  <div class="flex items-center gap-2">
+                    ${day.todos.some(t => !t.done) ? `<button type="button" id="todo-move-all-tomorrow" title="Дуусаагүй бүх ажлыг маргааш руу шилжүүлэх" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-cream border border-borderWarm hover:border-blush text-inkMuted hover:text-ink transition">→ Маргааш руу</button>` : ''}
+                    <span class="text-xs font-medium text-inkMuted">${doneTodos}/${totalTodos} (${pct}%)</span>
+                  </div>
                 </div>
                 <div class="w-full h-2 bg-cream rounded-full overflow-hidden mb-4">
                   <div class="h-full bg-sage rounded-full transition-all duration-300" style="width: ${pct}%"></div>
@@ -1911,13 +2204,14 @@
                   ${day.todos.length === 0
                     ? `<p class="text-xs text-inkMuted text-center py-6 bg-cream/50 rounded-2xl border border-dashed border-borderWarm">Одоогоор хийх зүйл алга. Дээрээс нэмээрэй 🌿</p>`
                     : day.todos.map(t => `
-                      <div class="flex items-center gap-3 p-3 rounded-2xl hover:bg-cream/60 border border-transparent hover:border-borderWarm transition group">
+                      <div class="flex items-center gap-2.5 p-3 rounded-2xl hover:bg-cream/60 border border-transparent hover:border-borderWarm transition group">
                         <button data-todo-toggle="${t.id}"
                           class="w-5 h-5 shrink-0 rounded-lg border-2 flex items-center justify-center text-xs transition
                           ${t.done ? 'bg-sage border-sage text-white animate-pop' : 'border-borderWarm bg-white hover:border-sage'}">
                           ${t.done ? '✓' : ''}
                         </button>
                         <span class="flex-1 text-sm ${t.done ? 'line-through text-inkMuted' : 'text-ink'}">${escapeHtml(t.text)}</span>
+                        ${!t.done ? `<button data-todo-tomorrow="${t.id}" class="text-inkMuted/40 hover:text-dustyBlue text-xs px-1.5 py-1 rounded-lg transition" title="Маргааш руу шилжүүлэх">→</button>` : ''}
                         <button data-todo-del="${t.id}" class="text-inkMuted/50 hover:text-terracotta text-xs px-2 py-1 rounded-lg transition" title="Устгах">✕</button>
                       </div>
                     `).join('')}
@@ -2043,6 +2337,15 @@
       document.getElementById('love-note-edit').addEventListener('click', () => {
         openSettingsModal('love');
       });
+      root.querySelectorAll('[data-goto-countdown]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTab = 'love';
+          loveSubTab = 'countdown';
+          renderNav();
+          renderCurrentTab();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
 
       root.querySelectorAll('[data-top3-toggle]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2081,6 +2384,42 @@
           renderDaily(root);
         });
       });
+      root.querySelectorAll('[data-todo-tomorrow]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tid = btn.dataset.todoTomorrow;
+          const t = day.todos.find(x => x.id === tid);
+          if (!t) return;
+          const nextDate = shiftDate(selectedDate, 1);
+          const nextDay = ensureDay(data, nextDate);
+          if (!nextDay.todos.some(x => x.text === t.text && !x.done)) {
+            nextDay.todos.push({ id: uid(), text: t.text, done: false });
+          }
+          day.todos = day.todos.filter(x => x.id !== tid);
+          scheduleSave();
+          showToast(`"${t.text}" маргааш (${formatShortDate(nextDate)}) руу шилжлээ →`);
+          renderDaily(root);
+        });
+      });
+      const moveAllBtn = document.getElementById('todo-move-all-tomorrow');
+      if (moveAllBtn) {
+        moveAllBtn.addEventListener('click', () => {
+          const pending = day.todos.filter(t => !t.done);
+          if (pending.length === 0) return;
+          const nextDate = shiftDate(selectedDate, 1);
+          const nextDay = ensureDay(data, nextDate);
+          let moved = 0;
+          pending.forEach(t => {
+            if (!nextDay.todos.some(x => x.text === t.text && !x.done)) {
+              nextDay.todos.push({ id: uid(), text: t.text, done: false });
+              moved++;
+            }
+          });
+          day.todos = day.todos.filter(t => t.done);
+          scheduleSave();
+          showToast(`${pending.length} ажил маргааш (${formatShortDate(nextDate)}) руу шилжлээ →`);
+          renderDaily(root);
+        });
+      }
 
       root.querySelectorAll('[data-water]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2444,6 +2783,28 @@
     // -------------------------------------------------------------------------
     // TAB 4: ДАДЛЫН ХЯНАЛТ (HABIT TRACKER — STABLE ID KEYS)
     // -------------------------------------------------------------------------
+    function computeHabitStreak(habitId) {
+      let streak = 0;
+      let cursor = TODAY_STR;
+      for (let i = 0; i < 400; i++) {
+        const y = Number(cursor.slice(0, 4));
+        const mo = Number(cursor.slice(5, 7));
+        const d = Number(cursor.slice(8, 10));
+        const mk = monthKeyFor(y, mo);
+        const checked = !!(data.habits.checks?.[mk]?.[`${habitId}-${d}`]);
+        if (checked) {
+          streak++;
+          cursor = shiftDate(cursor, -1);
+        } else if (i === 0) {
+          // Allow streak from yesterday if today hasn't been checked yet
+          cursor = shiftDate(cursor, -1);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
     function renderHabits(root) {
       const mMeta = getMonthMeta(selectedHabitMonth);
       const m = mMeta.key;
@@ -2497,6 +2858,7 @@
                             ${items.length > 1 ? `<button data-habit-del="${it.id}" class="text-[10px] text-inkMuted/40 hover:text-terracotta">✕</button>` : ''}
                           </div>
                           <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-sageLight text-ink">${pct}% (${count})</span>
+                          ${(() => { const st = computeHabitStreak(it.id); return st >= 2 ? `<span class="text-[10px] font-semibold text-terracotta">🔥 ${st} өдөр</span>` : ''; })()}
                         </div>
                       </th>
                     `;
@@ -3891,6 +4253,621 @@
           });
         });
       });
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 5B: БИДНИЙ ОРОН ЗАЙ (#1 Open When, #2 Countdown, #3 Memories, #4 Time Capsule)
+    // -------------------------------------------------------------------------
+    function getNextOccurrence(mmdd) {
+      const [mm, dd] = mmdd.split('-').map(Number);
+      const tY = Number(TODAY_STR.slice(0, 4));
+      let cand = `${tY}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+      if (diffDays(TODAY_STR, cand) < 0) {
+        cand = `${tY + 1}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+      }
+      return cand;
+    }
+
+    function getUpcomingCountdowns() {
+      const items = [
+        { mmdd: '01-01', icon: '🎆', title: 'Шинэ жил 2027' },
+        { mmdd: '01-25', icon: '♡', title: 'Анх үерхсэн ой', originYear: 2025 },
+        { mmdd: '01-27', icon: '🎂', title: 'Lucifer-ийн төрсөн өдөр' },
+        { mmdd: '02-14', icon: '💌', title: 'Гэгээн хайрын өдөр' },
+        { mmdd: '03-08', icon: '🌷', title: 'Эмэгтэйчүүдийн баяр' },
+        { mmdd: '09-07', icon: '✨', title: 'Анх учирсан өдөр', originYear: 2023 }
+      ];
+      // Add any custom user special dates
+      (data.loveNotes?.specialDates || []).forEach(sp => {
+        if (!items.some(it => it.mmdd === sp.mmdd)) {
+          items.push({ mmdd: sp.mmdd, icon: '🤍', title: sp.title });
+        }
+      });
+      return items
+        .map(it => {
+          const targetDate = getNextOccurrence(it.mmdd);
+          const daysLeft = diffDays(TODAY_STR, targetDate);
+          const targetYear = Number(targetDate.slice(0, 4));
+          const title = (it.originYear && targetYear > it.originYear)
+            ? `${it.title} (${targetYear - it.originYear} жил)`
+            : it.title;
+          return { ...it, targetDate, daysLeft, title };
+        })
+        .sort((a, b) => a.daysLeft - b.daysLeft);
+    }
+
+    function compressImageFile(file, maxWidth = 420, quality = 0.55) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderLoveSpace(root) {
+      const ls = data.loveSpace;
+      const tabs = [
+        { id: 'openwhen', label: '💌 Нээх үедээ унш' },
+        { id: 'countdown', label: '⏳ Тоолуур' },
+        { id: 'memories', label: '📷 Дурсамж' },
+        { id: 'capsule', label: '🫧 Цагийн капсул' }
+      ];
+
+      let inner = '';
+      if (loveSubTab === 'openwhen') {
+        const activeLetter = (ls.openWhen || []).find(o => o.id === openWhenActiveId) || null;
+        inner = `
+          <div class="space-y-5">
+            ${activeLetter ? `
+              <section class="bg-gradient-to-br from-blushLight via-card to-terracottaLight/60 rounded-3xl p-6 sm:p-8 border border-blush shadow-card fade-slide space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <p class="font-script text-2xl text-terracotta leading-none mb-1">From Dope to Lucifer</p>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-ink">${activeLetter.icon || '💌'} ${escapeHtml(activeLetter.label)}</h2>
+                  </div>
+                  <button id="ow-close" class="w-9 h-9 rounded-full bg-white/80 hover:bg-white border border-blush/40 flex items-center justify-center text-inkMuted hover:text-ink transition">✕</button>
+                </div>
+                <p class="text-sm sm:text-base text-ink leading-relaxed whitespace-pre-wrap">${escapeHtml(activeLetter.message)}</p>
+              </section>
+            ` : ''}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${(ls.openWhen || []).map(ow => {
+                const opened = !!ls.openedIds?.[ow.id];
+                const isCustom = !ow.id.startsWith('ow_');
+                return `
+                  <div class="bg-card rounded-3xl p-5 border ${opened ? 'border-blush/60 bg-blushLight/25' : 'border-borderWarm'} shadow-soft hover:shadow-card hover:border-blush transition flex flex-col gap-3">
+                    <div class="flex items-start justify-between gap-2">
+                      <span class="text-2xl">${ow.icon || '💌'}</span>
+                      <div class="flex items-center gap-1.5">
+                        ${opened ? '<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-blushLight text-terracotta">Нээсэн</span>' : '<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-cream text-inkMuted">Битүү</span>'}
+                        ${isCustom ? `<button data-ow-del="${ow.id}" class="text-inkMuted/40 hover:text-terracotta text-xs px-1">✕</button>` : ''}
+                      </div>
+                    </div>
+                    <h3 class="font-serif text-xl font-semibold text-ink">${escapeHtml(ow.label)}</h3>
+                    <button data-ow-open="${ow.id}" class="mt-auto w-full py-2 rounded-2xl bg-blushLight/80 hover:bg-blush hover:text-white border border-blush/40 text-xs font-medium text-ink transition">
+                      ${opened ? 'Дахин унших' : 'Дугтуйг нээх 💌'}
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <section class="bg-card rounded-3xl p-5 sm:p-6 shadow-soft border border-borderWarm space-y-3">
+              <h3 class="font-serif text-xl font-semibold text-ink">Шинэ «Нээх үедээ унш» захидал нэмэх</h3>
+              <form id="ow-add-form" class="space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <input id="ow-new-icon" type="text" maxlength="4" placeholder="💌" value="💌"
+                    class="px-3.5 py-2 rounded-2xl bg-cream border border-borderWarm text-sm text-center focus:outline-none" />
+                  <input id="ow-new-label" type="text" required placeholder="Гарчиг (ж: Шалгалтын өмнө нээ)"
+                    class="sm:col-span-3 px-4 py-2 rounded-2xl bg-cream border border-borderWarm text-sm focus:outline-none" />
+                </div>
+                <textarea id="ow-new-msg" rows="3" required placeholder="Захидлын үгс..."
+                  class="w-full p-3.5 rounded-2xl bg-cream border border-borderWarm text-sm focus:outline-none resize-none"></textarea>
+                <button type="submit" class="px-5 py-2.5 rounded-2xl bg-ink text-cream text-xs sm:text-sm font-medium hover:bg-ink/90 transition">+ Захидал хадгалах</button>
+              </form>
+            </section>
+          </div>
+        `;
+      } else if (loveSubTab === 'countdown') {
+        const list = getUpcomingCountdowns();
+        const metDays = diffDays(RELATIONSHIP_DATES.firstMet, TODAY_STR);
+        const datingDays = diffDays(RELATIONSHIP_DATES.firstDating, TODAY_STR);
+        inner = `
+          <div class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <section class="bg-gradient-to-br from-blushLight to-card rounded-3xl p-6 border border-blush/50 shadow-soft text-center">
+                <p class="text-xs font-medium uppercase tracking-widest text-terracotta mb-1">2025.01.25-аас хойш</p>
+                <p class="font-serif text-5xl font-semibold text-ink">${Math.max(0, datingDays).toLocaleString()}</p>
+                <p class="text-xs text-inkMuted mt-1">Хамтдаа өнгөрүүлсэн өдөр ♡</p>
+              </section>
+              <section class="bg-gradient-to-br from-sageLight to-card rounded-3xl p-6 border border-sage/50 shadow-soft text-center">
+                <p class="text-xs font-medium uppercase tracking-widest text-terracotta mb-1">2023.09.07-оос хойш</p>
+                <p class="font-serif text-5xl font-semibold text-ink">${Math.max(0, metDays).toLocaleString()}</p>
+                <p class="text-xs text-inkMuted mt-1">Анх учирснаас хойшх өдөр ✨</p>
+              </section>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${list.map(it => `
+                <section class="bg-card rounded-3xl p-5 shadow-soft border ${it.daysLeft <= 7 ? 'border-blush bg-blushLight/20' : 'border-borderWarm'} flex flex-col justify-between gap-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-2xl">${it.icon}</span>
+                    <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-cream text-inkMuted">${it.targetDate}</span>
+                  </div>
+                  <div>
+                    <h3 class="font-serif text-xl font-semibold text-ink">${escapeHtml(it.title)}</h3>
+                    <p class="font-serif text-3xl font-semibold text-terracotta mt-1">
+                      ${it.daysLeft === 0 ? 'Өнөөдөр! 🎉' : `${it.daysLeft} <span class="text-sm font-sans font-medium text-inkMuted">хоног үлдлээ</span>`}
+                    </p>
+                  </div>
+                </section>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (loveSubTab === 'memories') {
+        const mems = (ls.memories || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        inner = `
+          <div class="space-y-5">
+            <section class="bg-card rounded-3xl p-5 sm:p-6 shadow-soft border border-borderWarm space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="font-serif text-2xl font-semibold text-ink">Шинэ дурсамж нэмэх</h2>
+                <span class="text-[11px] text-inkMuted">Зураг автоматаар шахагдана</span>
+              </div>
+              <form id="mem-add-form" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <input id="mem-date" type="date" required value="${TODAY_STR}" class="px-3.5 py-2 rounded-2xl bg-cream border border-borderWarm text-xs sm:text-sm focus:outline-none" />
+                  <input id="mem-place" type="text" placeholder="Газар (ж: Тэрэлж, Кафе...)" class="px-3.5 py-2 rounded-2xl bg-cream border border-borderWarm text-xs sm:text-sm focus:outline-none" />
+                  <input id="mem-title" type="text" required placeholder="Гарчиг" class="px-3.5 py-2 rounded-2xl bg-cream border border-borderWarm text-xs sm:text-sm focus:outline-none" />
+                </div>
+                <textarea id="mem-note" rows="2" placeholder="Тэр өдрийн сайхан дурсамжаас..." class="w-full p-3 rounded-2xl bg-cream border border-borderWarm text-sm focus:outline-none resize-none"></textarea>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+                  <input id="mem-img-url" type="url" placeholder="Зургийн URL (заавал биш)..." class="px-3.5 py-2 rounded-2xl bg-cream border border-borderWarm text-xs focus:outline-none" />
+                  <label class="px-3.5 py-2 rounded-2xl bg-blushLight/70 hover:bg-blushLight border border-blush/50 text-xs font-medium text-ink text-center cursor-pointer transition">
+                    📷 Зураг оруулах (утас / комп)
+                    <input id="mem-img-file" type="file" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+                <p id="mem-file-status" class="hidden text-[11px] text-sage font-medium"></p>
+                <button type="submit" class="px-5 py-2.5 rounded-2xl bg-ink text-cream text-xs sm:text-sm font-medium hover:bg-ink/90 transition">+ Дурсамж хадгалах</button>
+              </form>
+            </section>
+
+            ${mems.length === 0
+              ? `<p class="text-xs text-inkMuted text-center py-10 bg-card rounded-3xl border border-dashed border-borderWarm">Одоогоор дурсамж алга байна. Хамгийн анхны Polaroid дурсамжаа нэмээрэй 📷</p>`
+              : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  ${mems.map(m => `
+                    <article class="bg-card rounded-3xl p-4 pb-5 shadow-card border border-borderWarm flex flex-col gap-3">
+                      ${m.image
+                        ? `<img src="${escapeHtml(m.image)}" alt="${escapeHtml(m.title)}" onerror="this.style.display='none'" class="w-full h-48 object-cover rounded-2xl border border-borderWarm" />`
+                        : `<div class="w-full h-36 rounded-2xl bg-gradient-to-br from-blushLight via-cream to-sageLight flex items-center justify-center text-3xl border border-borderWarm/60">🤍</div>`}
+                      <div class="px-1 space-y-1 flex-1">
+                        <div class="flex items-center justify-between gap-2 text-[11px] text-terracotta font-medium">
+                          <span>${escapeHtml(m.date)}${m.place ? ` · ${escapeHtml(m.place)}` : ''}</span>
+                          <button data-mem-del="${m.id}" class="text-inkMuted/40 hover:text-terracotta">✕</button>
+                        </div>
+                        <h3 class="font-serif text-xl font-semibold text-ink">${escapeHtml(m.title)}</h3>
+                        ${m.note ? `<p class="text-xs text-inkMuted leading-relaxed">${escapeHtml(m.note)}</p>` : ''}
+                      </div>
+                    </article>
+                  `).join('')}
+                </div>`}
+          </div>
+        `;
+      } else {
+        const cap = ls.capsule || { message: '', writtenAt: '', unlockDate: '2027-12-31', locked: false };
+        const daysLeft = cap.unlockDate ? diffDays(TODAY_STR, cap.unlockDate) : 0;
+        const isSealed = cap.locked && daysLeft > 0;
+        inner = `
+          <section class="bg-card rounded-3xl p-6 sm:p-8 shadow-soft border border-borderWarm space-y-5 max-w-2xl mx-auto text-center">
+            <div class="w-14 h-14 mx-auto rounded-3xl bg-blushLight border border-blush/50 flex items-center justify-center text-2xl">${isSealed ? '🔒' : '🫧'}</div>
+            <div>
+              <h2 class="font-serif text-3xl font-semibold text-ink">Цагийн капсул (Time Capsule)</h2>
+              <p class="text-xs sm:text-sm text-inkMuted mt-1">Ирээдүйн Lucifer-дээ (эсвэл хоёуландаа) захиа бичиж хадгалаад онцолсон өдөр нь нээж уншаарай.</p>
+            </div>
+            ${isSealed ? `
+              <div class="p-6 rounded-3xl bg-gradient-to-br from-blushLight/70 via-cream to-sageLight/60 border border-blush/50 space-y-2">
+                <p class="text-xs font-semibold uppercase tracking-widest text-terracotta">Түгжээтэй хадгалагдаж байна</p>
+                <p class="font-serif text-4xl font-semibold text-ink">${daysLeft} <span class="text-base font-sans font-medium text-inkMuted">хоног үлдлээ</span></p>
+                <p class="text-xs text-inkMuted">Нээгдэх огноо: <strong>${escapeHtml(cap.unlockDate)}</strong>${cap.writtenAt ? ` · Бичсэн: ${escapeHtml(cap.writtenAt)}` : ''}</p>
+              </div>
+              <button id="cap-unlock-early" class="text-xs text-inkMuted hover:text-terracotta underline">Яаралтай үед эрт нээх</button>
+            ` : `
+              <form id="cap-form" class="space-y-4 text-left">
+                <div>
+                  <label class="text-xs font-medium text-inkMuted block mb-1">Нээгдэх огноо</label>
+                  <input id="cap-date" type="date" required value="${escapeHtml(cap.unlockDate || '2027-12-31')}"
+                    class="w-full px-4 py-2.5 rounded-2xl bg-cream border border-borderWarm text-sm focus:outline-none" />
+                </div>
+                <div>
+                  <label class="text-xs font-medium text-inkMuted block mb-1">Ирээдүйд өөртөө бичих захидал</label>
+                  <textarea id="cap-msg" rows="7" required placeholder="Хайрт ирээдүйн би минь, 2027 оны эцэст энэ захиаг уншиж байхдаа..."
+                    class="w-full p-4 rounded-2xl bg-cream border border-borderWarm text-sm leading-relaxed focus:outline-none resize-none">${escapeHtml(cap.message || '')}</textarea>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-ink text-cream text-sm font-medium hover:bg-ink/90 transition">
+                  🔒 Капсулд битүүмжлэн хадгалах
+                </button>
+              </form>
+            `}
+          </section>
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="space-y-6 fade-slide">
+          <div>
+            <p class="font-script text-[22px] text-terracotta leading-none mb-1">From Dope to Lucifer</p>
+            <h1 class="font-serif text-2xl sm:text-3xl lg:text-5xl font-semibold text-ink">Бидний орон зай</h1>
+          </div>
+          <div class="flex sm:flex-wrap gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${tabs.map(t => `
+              <button data-love-tab="${t.id}"
+                class="shrink-0 px-4 py-2 rounded-2xl text-xs font-medium transition border
+                ${loveSubTab === t.id ? 'bg-ink text-cream border-ink shadow-sm' : 'bg-card text-inkMuted border-borderWarm hover:border-blush'}">${t.label}</button>
+            `).join('')}
+          </div>
+          ${inner}
+        </div>
+      `;
+
+      root.querySelectorAll('[data-love-tab]').forEach(btn => {
+        btn.addEventListener('click', () => { loveSubTab = btn.dataset.loveTab; renderLoveSpace(root); });
+      });
+
+      if (loveSubTab === 'openwhen') {
+        const closeBtn = document.getElementById('ow-close');
+        if (closeBtn) closeBtn.addEventListener('click', () => { openWhenActiveId = null; renderLoveSpace(root); });
+        root.querySelectorAll('[data-ow-open]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            openWhenActiveId = btn.dataset.owOpen;
+            if (!ls.openedIds) ls.openedIds = {};
+            ls.openedIds[openWhenActiveId] = true;
+            scheduleSave();
+            renderLoveSpace(root);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+        root.querySelectorAll('[data-ow-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.owDel;
+            showConfirm('Захидал устгах уу?', 'Энэ захидлыг устгахдаа итгэлтэй байна уу?', () => {
+              ls.openWhen = ls.openWhen.filter(x => x.id !== id);
+              if (openWhenActiveId === id) openWhenActiveId = null;
+              scheduleSave();
+              renderLoveSpace(root);
+            });
+          });
+        });
+        document.getElementById('ow-add-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const icon = document.getElementById('ow-new-icon').value.trim() || '💌';
+          const label = document.getElementById('ow-new-label').value.trim();
+          const message = document.getElementById('ow-new-msg').value.trim();
+          if (!label || !message) return;
+          ls.openWhen.push({ id: `cust_${uid()}`, icon, label, message });
+          scheduleSave();
+          showToast('Захидал хадгалагдлаа 💌');
+          renderLoveSpace(root);
+        });
+      } else if (loveSubTab === 'memories') {
+        let pendingImgDataUrl = '';
+        const fileInp = document.getElementById('mem-img-file');
+        const statusEl = document.getElementById('mem-file-status');
+        fileInp.addEventListener('change', async () => {
+          const f = fileInp.files?.[0];
+          if (!f) return;
+          try {
+            pendingImgDataUrl = await compressImageFile(f, 420, 0.55);
+            const approxKb = Math.round((pendingImgDataUrl.length * 0.75) / 1024);
+            statusEl.textContent = `✓ Зураг бэлэн (${approxKb} KB)`;
+            statusEl.classList.remove('hidden');
+          } catch (err) {
+            showToast('Зураг уншихад алдаа гарлаа', 'error');
+          }
+        });
+        document.getElementById('mem-add-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const date = document.getElementById('mem-date').value || TODAY_STR;
+          const place = document.getElementById('mem-place').value.trim();
+          const title = document.getElementById('mem-title').value.trim();
+          const note = document.getElementById('mem-note').value.trim();
+          const url = document.getElementById('mem-img-url').value.trim();
+          const image = url || pendingImgDataUrl;
+          if (!title) return;
+          // Firestore single-doc safety guard (~850 KB limit)
+          const estSize = JSON.stringify(data).length + (image ? image.length : 0);
+          if (estSize > 880000) {
+            showToast('Зургийн багтаамж дүүрсэн байна. URL ашиглаарай.', 'error');
+            return;
+          }
+          if (!Array.isArray(ls.memories)) ls.memories = [];
+          ls.memories.unshift({ id: `mem_${uid()}`, date, place, title, note, image });
+          scheduleSave();
+          showToast('Дурсамж хадгалагдлаа 📷');
+          renderLoveSpace(root);
+        });
+        root.querySelectorAll('[data-mem-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.memDel;
+            showConfirm('Дурсамж устгах уу?', 'Энэ дурсамжийг устгахдаа итгэлтэй байна уу?', () => {
+              ls.memories = ls.memories.filter(x => x.id !== id);
+              scheduleSave();
+              renderLoveSpace(root);
+            });
+          });
+        });
+      } else if (loveSubTab === 'capsule') {
+        const capForm = document.getElementById('cap-form');
+        if (capForm) {
+          capForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const unlockDate = document.getElementById('cap-date').value;
+            const message = document.getElementById('cap-msg').value.trim();
+            if (!unlockDate || !message) return;
+            ls.capsule = { message, writtenAt: TODAY_STR, unlockDate, locked: true };
+            scheduleSave();
+            showToast('Цагийн капсул түгжигдлээ 🫧');
+            renderLoveSpace(root);
+          });
+        }
+        const earlyBtn = document.getElementById('cap-unlock-early');
+        if (earlyBtn) {
+          earlyBtn.addEventListener('click', () => {
+            showConfirm('Капсулыг эрт нээх үү?', 'Товлосон өдрөөс өмнө нээхдээ итгэлтэй байна уу?', () => {
+              ls.capsule.locked = false;
+              scheduleSave();
+              renderLoveSpace(root);
+            }, 'Тийм, нээх');
+          });
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 5C: ТОЙМ, СТАТИСТИК & ӨГЛӨӨ/ОРОЙН ГОРИМ (#5 Insights, #8 Streaks, #9 Routine)
+    // -------------------------------------------------------------------------
+    function computeDailyStreak(predicate) {
+      let streak = 0;
+      let cursor = TODAY_STR;
+      for (let i = 0; i < 400; i++) {
+        const dObj = data.daily[cursor];
+        if (dObj && predicate(dObj)) {
+          streak++;
+          cursor = shiftDate(cursor, -1);
+        } else if (i === 0) {
+          cursor = shiftDate(cursor, -1);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function renderInsights(root) {
+      const tabs = [
+        { id: 'overview', label: '📊 Статистик & Урамшуулал' },
+        { id: 'routine', label: '🧴 Өглөө / Оройн горим' }
+      ];
+
+      let inner = '';
+      if (insightsSubTab === 'overview') {
+        const allDays = Object.entries(data.daily || {});
+        const moodDays = allDays.filter(([, d]) => Number(d.mood) > 0);
+        const avgMood = moodDays.length
+          ? (moodDays.reduce((a, [, d]) => a + Number(d.mood), 0) / moodDays.length).toFixed(1)
+          : '—';
+        const waterDays = allDays.filter(([, d]) => Number(d.water) > 0);
+        const avgWater = waterDays.length
+          ? (waterDays.reduce((a, [, d]) => a + Number(d.water), 0) / waterDays.length).toFixed(1)
+          : '0';
+        const todosTotal = allDays.reduce((a, [, d]) => a + (d.todos?.length || 0), 0);
+        const todosDone = allDays.reduce((a, [, d]) => a + (d.todos?.filter(t => t.done).length || 0), 0);
+        const todoPct = todosTotal ? Math.round((todosDone / todosTotal) * 100) : 0;
+        const booksDone = (data.media?.books || []).filter(b => b.done).length;
+        const moviesDone = (data.media?.movies || []).filter(m => m.done).length;
+
+        const waterStreak = computeDailyStreak(d => Number(d.water) >= 4);
+        const gratStreak = computeDailyStreak(d => !!(d.gratitude && d.gratitude.trim()));
+        const habitStreaks = (data.habits?.items || []).map(h => ({ name: h.name, streak: computeHabitStreak(h.id) }))
+          .sort((a, b) => b.streak - a.streak);
+        const bestHabit = habitStreaks[0] || { name: '—', streak: 0 };
+
+        // Last 14 days mood chart
+        const last14 = Array.from({ length: 14 }, (_, i) => {
+          const ds = shiftDate(TODAY_STR, i - 13);
+          return { ds, label: ds.slice(8, 10), mood: Number(data.daily[ds]?.mood) || 0, water: Number(data.daily[ds]?.water) || 0 };
+        });
+
+        const badges = [
+          { icon: '🤍', title: 'Талархлын сэтгэл', desc: `${gratStreak} өдөр дараалсан`, earned: gratStreak >= 3 },
+          { icon: '💧', title: 'Ус сайн уусан', desc: `${waterStreak} өдөр (4+ аяга)`, earned: waterStreak >= 3 },
+          { icon: '🌿', title: 'Дадлын мастер', desc: `${bestHabit.name} · ${bestHabit.streak} өдөр`, earned: bestHabit.streak >= 5 },
+          { icon: '✅', title: 'Зорилго биелүүлэгч', desc: `${todosDone} ажил дууссан`, earned: todosDone >= 5 },
+          { icon: '📚', title: 'Номын хорхойтон', desc: `${booksDone} ном уншсан`, earned: booksDone >= 1 },
+          { icon: '📷', title: 'Дурсамж хадгалагч', desc: `${(data.loveSpace?.memories || []).length} дурсамж`, earned: (data.loveSpace?.memories || []).length >= 1 }
+        ];
+
+        inner = `
+          <div class="space-y-5">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+              <div class="bg-card rounded-3xl p-4 sm:p-5 lg:p-6 shadow-soft border border-borderWarm">
+                <span class="inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-blushLight text-ink mb-2">Дундаж сэтгэл</span>
+                <p class="font-serif text-2xl lg:text-4xl font-semibold text-ink">${avgMood}${avgMood !== '—' ? '/5' : ''}</p>
+              </div>
+              <div class="bg-card rounded-3xl p-4 sm:p-5 lg:p-6 shadow-soft border border-borderWarm">
+                <span class="inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-dustyBlueLight text-ink mb-2">Усны дундаж</span>
+                <p class="font-serif text-2xl lg:text-4xl font-semibold text-ink">${avgWater} <span class="text-sm font-sans font-normal text-inkMuted">аяга</span></p>
+              </div>
+              <div class="bg-card rounded-3xl p-4 sm:p-5 lg:p-6 shadow-soft border border-borderWarm">
+                <span class="inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-sageLight text-ink mb-2">Ажлын биелэлт</span>
+                <p class="font-serif text-2xl lg:text-4xl font-semibold text-ink">${todoPct}%</p>
+                <p class="text-[11px] text-inkMuted mt-0.5">${todosDone}/${todosTotal}</p>
+              </div>
+              <div class="bg-card rounded-3xl p-4 sm:p-5 lg:p-6 shadow-soft border border-borderWarm">
+                <span class="inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-terracottaLight text-ink mb-2">Ном & Кино</span>
+                <p class="font-serif text-2xl lg:text-4xl font-semibold text-ink">${booksDone} / ${moviesDone}</p>
+              </div>
+            </div>
+
+            <!-- Last 14 Days Mood & Water -->
+            <section class="bg-card rounded-3xl p-5 sm:p-6 shadow-soft border border-borderWarm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h2 class="font-serif text-2xl font-semibold text-ink">Сүүлийн 14 өдрийн сэтгэл & ус</h2>
+                <div class="flex items-center gap-3 text-[11px] text-inkMuted">
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blush inline-block"></span>Сэтгэл (1–5)</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-dustyBlue inline-block"></span>Ус (аяга)</span>
+                </div>
+              </div>
+              <div class="grid gap-1 items-end h-36 border-b border-borderWarm/60 pb-1" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+                ${last14.map(item => `
+                  <div class="h-full flex items-end justify-center gap-0.5" title="${item.ds} — Сэтгэл: ${item.mood || '—'}, Ус: ${item.water}">
+                    <div class="w-1.5 sm:w-2 bg-blush rounded-t-sm transition-all" style="height:${item.mood * 20}%"></div>
+                    <div class="w-1.5 sm:w-2 bg-dustyBlue rounded-t-sm transition-all" style="height:${Math.min(100, Math.round((item.water / 12) * 100))}%"></div>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="grid gap-1 mt-1.5 text-center" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+                ${last14.map(item => `<span class="text-[10px] text-inkMuted">${item.label}</span>`).join('')}
+              </div>
+            </section>
+
+            <!-- Soft Badges & Habit Streaks -->
+            <section class="bg-card rounded-3xl p-5 sm:p-6 shadow-soft border border-borderWarm space-y-4">
+              <h2 class="font-serif text-2xl font-semibold text-ink">Миний амжилт & Streak</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${badges.map(b => `
+                  <div class="p-4 rounded-2xl border flex items-center gap-3 transition ${b.earned ? 'bg-blushLight/45 border-blush/50' : 'bg-cream/50 border-borderWarm opacity-70'}">
+                    <span class="text-2xl">${b.icon}</span>
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold text-ink truncate">${b.title}${b.earned ? ' ✨' : ''}</p>
+                      <p class="text-xs text-inkMuted truncate">${escapeHtml(b.desc)}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          </div>
+        `;
+      } else {
+        if (!data.routines.checks[routineDate]) data.routines.checks[routineDate] = {};
+        const rChecks = data.routines.checks[routineDate];
+        const renderGroup = (key, title, icon, accentCls) => {
+          const items = data.routines[key] || [];
+          const doneCnt = items.filter(it => !!rChecks[it.id]).length;
+          return `
+            <section class="bg-card rounded-3xl p-5 sm:p-6 shadow-soft border border-borderWarm space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="font-serif text-2xl font-semibold text-ink">${icon} ${title}</h2>
+                <span class="text-xs font-medium px-2.5 py-1 rounded-full ${accentCls} text-ink">${doneCnt}/${items.length}</span>
+              </div>
+              <div class="space-y-2">
+                ${items.map(it => {
+                  const done = !!rChecks[it.id];
+                  return `
+                    <div class="flex items-center gap-3 p-3 rounded-2xl bg-cream/60 border border-borderWarm/60">
+                      <button data-rt-toggle="${it.id}"
+                        class="w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center text-[10px] transition
+                        ${done ? 'bg-sage border-sage text-white animate-pop' : 'border-blush bg-white'}">
+                        ${done ? '✓' : ''}
+                      </button>
+                      <span class="flex-1 text-sm ${done ? 'line-through text-inkMuted' : 'text-ink'}">${escapeHtml(it.text)}</span>
+                      <button data-rt-del="${key}|${it.id}" class="text-inkMuted/40 hover:text-terracotta text-xs px-1">✕</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <form data-rt-form="${key}" class="flex gap-2">
+                <input type="text" placeholder="Шинэ алхам нэмэх..." class="flex-1 px-3.5 py-2 rounded-2xl bg-cream border border-borderWarm text-xs sm:text-sm focus:outline-none" />
+                <button type="submit" class="px-4 py-2 rounded-2xl bg-ink text-cream text-xs sm:text-sm font-medium">+</button>
+              </form>
+            </section>
+          `;
+        };
+        inner = `
+          <div class="space-y-5">
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+              <p class="text-xs sm:text-sm text-inkMuted">${formatDateMN(routineDate)}</p>
+              <input id="rt-date-inp" type="date" value="${routineDate}"
+                class="px-3.5 py-2 rounded-2xl bg-card border border-borderWarm text-xs font-medium text-ink shadow-soft focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              ${renderGroup('morning', 'Өглөөний горим', '🌅', 'bg-terracottaLight')}
+              ${renderGroup('evening', 'Оройн горим', '🌙', 'bg-dustyBlueLight')}
+            </div>
+          </div>
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="space-y-6 fade-slide">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-widest text-terracotta mb-1">2027 • Өөрийгөө хайрлая</p>
+            <h1 class="font-serif text-2xl sm:text-3xl lg:text-5xl font-semibold text-ink">Тойм & Горим</h1>
+          </div>
+          <div class="flex gap-2">
+            ${tabs.map(t => `
+              <button data-ins-tab="${t.id}"
+                class="px-4 py-2 rounded-2xl text-xs font-medium transition border
+                ${insightsSubTab === t.id ? 'bg-ink text-cream border-ink shadow-sm' : 'bg-card text-inkMuted border-borderWarm hover:border-blush'}">${t.label}</button>
+            `).join('')}
+          </div>
+          ${inner}
+        </div>
+      `;
+
+      root.querySelectorAll('[data-ins-tab]').forEach(btn => {
+        btn.addEventListener('click', () => { insightsSubTab = btn.dataset.insTab; renderInsights(root); });
+      });
+
+      if (insightsSubTab === 'routine') {
+        document.getElementById('rt-date-inp').addEventListener('change', (e) => {
+          if (e.target.value) { routineDate = e.target.value; renderInsights(root); }
+        });
+        root.querySelectorAll('[data-rt-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.rtToggle;
+            if (!data.routines.checks[routineDate]) data.routines.checks[routineDate] = {};
+            data.routines.checks[routineDate][id] = !data.routines.checks[routineDate][id];
+            if (!data.routines.checks[routineDate][id]) delete data.routines.checks[routineDate][id];
+            scheduleSave();
+            renderInsights(root);
+          });
+        });
+        root.querySelectorAll('[data-rt-form]').forEach(form => {
+          form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const key = form.dataset.rtForm;
+            const val = form.querySelector('input').value.trim();
+            if (!val) return;
+            data.routines[key].push({ id: `rt_${uid()}`, text: val });
+            scheduleSave();
+            renderInsights(root);
+          });
+        });
+        root.querySelectorAll('[data-rt-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [key, id] = btn.dataset.rtDel.split('|');
+            data.routines[key] = data.routines[key].filter(x => x.id !== id);
+            scheduleSave();
+            renderInsights(root);
+          });
+        });
+      }
     }
 
     // -------------------------------------------------------------------------
